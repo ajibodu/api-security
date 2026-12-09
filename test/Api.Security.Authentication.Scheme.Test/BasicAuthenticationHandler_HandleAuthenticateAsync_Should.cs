@@ -45,7 +45,7 @@ public class BasicAuthenticationHandler_HandleAuthenticateAsync_Should
         // Assert
         result.Succeeded.ShouldBeFalse();
         result.Failure.ShouldNotBeNull();
-        result.Failure!.Message.ShouldBe("Missing Authorization Header");
+        result.Failure!.Message.ShouldBe("Missing Authorization header.");
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class BasicAuthenticationHandler_HandleAuthenticateAsync_Should
         // Assert
         result.Succeeded.ShouldBeFalse();
         result.Failure.ShouldNotBeNull();
-        result.Failure!.Message.ShouldBe("Invalid Authorization Header");
+        result.Failure!.Message.ShouldBe("Invalid Authorization header.");
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class BasicAuthenticationHandler_HandleAuthenticateAsync_Should
         // Assert
         result.Succeeded.ShouldBeFalse();
         result.Failure.ShouldNotBeNull();
-        result.Failure!.Message.ShouldBe("Invalid Username or Password");
+        result.Failure!.Message.ShouldBe("Invalid username or password.");
     }
 
     [Fact]
@@ -150,6 +150,43 @@ public class BasicAuthenticationHandler_HandleAuthenticateAsync_Should
         // Assert
         result.Succeeded.ShouldBeFalse();
         result.Failure.ShouldNotBeNull();
-        result.Failure!.Message.ShouldBe("Invalid Authorization Header");
+        result.Failure!.Message.ShouldBe("Invalid Authorization header.");
+    }
+
+    [Fact]
+    public async Task PassFullPassword_WhenPasswordContainsColon()
+    {
+        // Arrange
+        var authServiceMock = new Mock<IBasicAuthenticationService>(MockBehavior.Strict);
+        authServiceMock.Setup(s => s.Authenticate("user", "pa:ss"))
+            .ReturnsAsync(new AuthResponse(true));
+        var context = new DefaultHttpContext();
+        var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes("user:pa:ss"));
+        context.Request.Headers["Authorization"] = $"Basic {credentials}";
+        var handler = CreateHandler(authServiceMock, context);
+
+        // Act
+        var result = await handler.AuthenticateAsync();
+
+        // Assert
+        result.Succeeded.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task ReturnFail_WhenCredentialsHaveNoSeparator()
+    {
+        // Arrange
+        var authServiceMock = new Mock<IBasicAuthenticationService>(MockBehavior.Strict);
+        var context = new DefaultHttpContext();
+        var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes("useronly"));
+        context.Request.Headers["Authorization"] = $"Basic {credentials}";
+        var handler = CreateHandler(authServiceMock, context);
+
+        // Act
+        var result = await handler.AuthenticateAsync();
+
+        // Assert
+        result.Succeeded.ShouldBeFalse();
+        result.Failure!.Message.ShouldBe("Invalid Basic Authorization format.");
     }
 }

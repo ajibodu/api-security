@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Api.Security.Authentication.Core;
+using Api.Security.Authentication.Core.SessionManger;
 using Api.Security.Authentication.Jwt.Configurations;
 using Api.Security.Authentication.Jwt.Models;
 using Microsoft.AspNetCore.Http;
@@ -21,7 +22,7 @@ public class CurrentUser : ClaimResolver, ICurrentUser
 
         // Only require sessionManager if Session is configured
         if (_jwtConfiguration.Session != null)
-            _sessionManager = sessionManager ?? throw new NullReferenceException($"Mission Implementation of {nameof(ISessionManager)}");
+            _sessionManager = sessionManager ?? throw new NullReferenceException($"Missing implementation of {nameof(ISessionManager)}");
     }
     
     public DateTimeOffset IssuedDateTime => GetRequiredClaimValue(JwtRegisteredClaimNames.Iat, value => DateTimeOffset.FromUnixTimeSeconds(long.Parse(value)));
@@ -82,7 +83,13 @@ public class CurrentUser : ClaimResolver, ICurrentUser
         return new TokenResponse(jwtToken, _jwtConfiguration.ExpirationInMinutes);
     }
     
-    public bool VerifyJwtAsync(string jwtToken)
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="jwtToken"></param>
+    /// <param name="validateLifetime">Gets or sets a boolean to control if the lifetime will be validated during token validation.</param>
+    /// <returns></returns>
+    public bool VerifyJwtAsync(string jwtToken, bool validateLifetime = true)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
         var validationParameters = new TokenValidationParameters
@@ -92,7 +99,7 @@ public class CurrentUser : ClaimResolver, ICurrentUser
             ValidateIssuerSigningKey = true,
             ValidIssuer = _jwtConfiguration.Issuer,
             ValidAudience = _jwtConfiguration.Audience,
-            ValidateLifetime = true,
+            ValidateLifetime = validateLifetime,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtConfiguration.SecretKey))
         };
 
@@ -101,13 +108,10 @@ public class CurrentUser : ClaimResolver, ICurrentUser
             tokenHandler.ValidateToken(jwtToken, validationParameters, out _);
             return true;
         }
-        catch
-        {
-            return false;
-        }
+        catch { return false; }
     }
     
-    public IList<CustomClaim> GetJwtClaimsAsync(string jwtToken)
+    public IList<CustomClaim> GetJwtClaimsAsync(string jwtToken, bool allowReadingFromExpiredToken = true)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
         var validationParameters = new TokenValidationParameters
@@ -117,25 +121,22 @@ public class CurrentUser : ClaimResolver, ICurrentUser
             ValidateIssuerSigningKey = true,
             ValidIssuer = _jwtConfiguration.Issuer,
             ValidAudience = _jwtConfiguration.Audience,
-            ValidateLifetime = false,
+            ValidateLifetime = allowReadingFromExpiredToken,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtConfiguration.SecretKey))
         };
 
         try
         {
-            var op = tokenHandler.ValidateToken(jwtToken, validationParameters, out _);
-            return op.Claims.Select(c => new CustomClaim(c.Type, c.Value, c.ValueType)).ToList();
+            var principal = tokenHandler.ValidateToken(jwtToken, validationParameters, out _);
+            return principal.Claims.Select(c => new CustomClaim(c.Type, c.Value, c.ValueType)).ToList();
         }
-        catch
-        {
-            return new List<CustomClaim>();
-        }
+        catch { return []; }
     }
 
     public async Task RevokeJwtAsync()
     {
         if(_sessionManager == null)
-            throw new InvalidOperationException($"Mission Implementation of {nameof(ISessionManager)}");
+            throw new InvalidOperationException($"Missing implementation of {nameof(ISessionManager)}");
         
         await _sessionManager.RemoveAsync(GetRequiredClaimValue(SystemClaim.Identifier));
     }
@@ -143,7 +144,7 @@ public class CurrentUser : ClaimResolver, ICurrentUser
     public async Task RevokeJwtAsync(string identifier)
     {
         if(_sessionManager == null)
-            throw new InvalidOperationException($"Mission Implementation of {nameof(ISessionManager)}");
+            throw new InvalidOperationException($"Missing implementation of {nameof(ISessionManager)}");
         
         await _sessionManager.RemoveAsync(identifier);
     }

@@ -6,7 +6,7 @@ using Api.Security.Authentication.Jwt.DependencyInjection;
 using Api.Security.Authentication.Jwt.Models;
 using Api.Security.Authentication.Scheme.DependencyInjection;
 using Api.Security.Authentication.Scheme.Models;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Newtonsoft.Json;
 using SampleApiWithMultipleAuth;
 
@@ -103,8 +103,7 @@ app.MapGet("/token", async (ICurrentUser currentUser) =>
 
     return await currentUser.GenerateJwt(claimsInfo);
 })
-.WithName("GetBearerToken")
-.WithOpenApi();
+.WithName("GetBearerToken");
 
 // JWT-only endpoint
 app.MapGet("/jwt-only", (CurrentUserProperties currentUser) =>
@@ -116,8 +115,7 @@ app.MapGet("/jwt-only", (CurrentUserProperties currentUser) =>
     };
 })
 .RequireAuthorizationWithScheme("Bearer")
-.WithName("JwtOnlyEndpoint")
-.WithOpenApi();
+.WithName("JwtOnlyEndpoint");
 
 // Basic authentication only endpoint
 app.MapGet("/basic-only", () =>
@@ -128,8 +126,7 @@ app.MapGet("/basic-only", () =>
     };
 })
 .RequireAuthorizationWithScheme("Basic")
-.WithName("BasicOnlyEndpoint")
-.WithOpenApi();
+.WithName("BasicOnlyEndpoint");
 
 // API Key only endpoint
 app.MapGet("/api-key-only", () =>
@@ -140,8 +137,7 @@ app.MapGet("/api-key-only", () =>
     };
 })
 .RequireAuthorizationWithScheme("ApiKey")
-.WithName("ApiKeyOnlyEndpoint")
-.WithOpenApi();
+.WithName("ApiKeyOnlyEndpoint");
 
 // Multiple authentication schemes endpoint (accepts any)
 app.MapGet("/multi-auth", (HttpContext context) =>
@@ -155,8 +151,7 @@ app.MapGet("/multi-auth", (HttpContext context) =>
     };
 })
 .RequireAuthorization(policy => policy.RequireAuthenticatedUser())
-.WithName("MultiAuthEndpoint")
-.WithOpenApi();
+.WithName("MultiAuthEndpoint");
 
 // Weather forecast (accepts any authentication method)
 app.MapGet("/weatherforecast", (HttpContext context) =>
@@ -178,8 +173,7 @@ app.MapGet("/weatherforecast", (HttpContext context) =>
     };
 })
 .RequireAuthorization()
-.WithName("GetWeatherForecast")
-.WithOpenApi();
+.WithName("GetWeatherForecast");
 
 app.Run();
 

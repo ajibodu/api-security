@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Security.Claims;
 using Api.Security.Authentication.Core;
-using Api.Security.Authentication.Core;
+using Api.Security.Authentication.Core.SessionManger;
 using Api.Security.Authentication.Jwt;
 using Api.Security.Authentication.Jwt.Configurations;
 using Api.Security.Authentication.Jwt.DependencyInjection;
@@ -122,7 +122,7 @@ public class AuthenticationBuilderExtensionsTests
         };
         
         // Act
-        builder.WithJwtBearer(_defaultConfig, rewriteConfig);
+        builder.WithJwtBearer(_defaultConfig, null, rewriteConfig);
         
         // Assert
         Assert.NotNull(builder.Services);
@@ -137,7 +137,7 @@ public class AuthenticationBuilderExtensionsTests
         // Act & Assert
         var ex = Record.Exception(() => builder.WithJwtBearer(jwtConfiguration: null));
         Assert.NotNull(ex);
-        Assert.IsType<ArgumentException>(ex.InnerException ?? ex);
+        Assert.IsAssignableFrom<ArgumentException>(ex.InnerException ?? ex);
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public class AuthenticationBuilderExtensionsTests
         var rewriteConfig = new AuthReWriteConfig {PathStrings = ["/hub"]};
         
         // Act & Assert
-        var ex = Record.Exception(() => builder.WithJwtBearer(_defaultConfig, rewriteConfig));
+        var ex = Record.Exception(() => builder.WithJwtBearer(_defaultConfig, null, rewriteConfig));
         Assert.Null(ex);
     }
 

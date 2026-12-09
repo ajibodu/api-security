@@ -8,7 +8,7 @@ A robust, flexible authentication solution for .NET applications that simplifies
 - **Flexible Configuration**: Configure via appsettings.json or programmatically
 - **Customizable**: Easily extend with your own authentication logic
 - **Developer-Friendly**: Simple, fluent API for quick implementation
-- **Modern**: Built for .NET 8.0+ with full async support
+- **Modern**: Built for .NET 10 and .NET 11 with full async support
 - **Production-Ready**: Comprehensive security features with best practices built-in
 - **Session Management**: Built-in JWT session tracking and revocation support
 - **Claim Utilities**: Easy claim value resolution with CurrentUserProperties

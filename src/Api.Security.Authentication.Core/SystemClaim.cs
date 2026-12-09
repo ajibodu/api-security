@@ -1,19 +1,17 @@
 namespace Api.Security.Authentication.Core;
 
 /// <summary>
-/// Provides well-known claim types used throughout the authentication system.
+/// Well-known claim type constants used across the authentication system.
 /// </summary>
-/// <remarks>
-/// Consider making this class static as it only contains constants.
-/// </remarks>
-public class SystemClaim
+// Improvement: make this static — it only contains constants and should not be instantiated.
+public static class SystemClaim
 {
+    /// <summary>JWT version claim used to track token refreshes.</summary>
+    public const string JwtVersion = "ver";
+
     /// <summary>
-    /// The claim type for JWT version.
+    /// The unique identifier claim embedded in every JWT.
+    /// Used as the session store key for session management.
     /// </summary>
-    public const string JwtVersion = "ver"; 
-    /// <summary>
-    /// The claim type for unique identifier.
-    /// </summary>
-    public const string Identifier = "identifier"; 
+    public const string Identifier = "identifier";
 }
