@@ -3,59 +3,59 @@ name: Reusable NuGet Publish Workflow
 on:
   workflow_call:
     inputs:
-      project_working_dir:
+      project_path:
         required: true
         type: string
-        description: 'Path to the project directory'
+        description: 'Path to the .csproj to pack'
       dotnet_version:
         required: false
         type: string
-        default: '8.0.x'
-        description: '.NET SDK version'
-    secrets:
-      NUGET_API_KEY:
+        default: |
+          10.0.x
+          11.0.x
+        description: '.NET SDK version(s)'
+      nuget_user:
         required: true
+        type: string
+        description: 'nuget.org profile name (not email) that owns the Trusted Publishing policy'
+
+permissions:
+  contents: read
 
 env:
-  NuGetDirectory: ${{ github.workspace}}/nuget
+  DOTNET_NOLOGO: true
+  NuGetDirectory: ${{ github.workspace }}/nuget
 
 jobs:
-  build:
+  pack:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup .NET Core SDK
-        uses: actions/setup-dotnet@v3
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ inputs.dotnet_version }}
 
-      - name: Restore dependencies
-        working-directory: ${{ inputs.project_working_dir }}
-        run: dotnet restore
-
-      - name: Build
-        working-directory: ${{ inputs.project_working_dir }}
-        run: dotnet build --no-restore
-
-      - name: Pack Nugget
-        working-directory: ${{ inputs.project_working_dir }}
-        run: dotnet pack -c Release -o ${{ env.NuGetDirectory }}
+      - name: Pack
+        run: dotnet pack ${{ inputs.project_path }} -c Release -o ${{ env.NuGetDirectory }}
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: nuget
           if-no-files-found: error
-          retention-days: 1
-          path: ${{ env.NuGetDirectory }}/*.nupkg
+          retention-days: 7
+          path: |
+            ${{ env.NuGetDirectory }}/*.nupkg
+            ${{ env.NuGetDirectory }}/*.snupkg
 
   publish:
-    needs: [build]
+    needs: [pack]
     runs-on: ubuntu-latest
     permissions:
-      packages: write
+      id-token: write # request the GitHub OIDC token that NuGet/login exchanges for a temporary API key
     steps:
       - name: Download Artifact
         uses: actions/download-artifact@v4
@@ -63,10 +63,22 @@ jobs:
           name: nuget
           path: ${{ env.NuGetDirectory }}
 
-      - name: Setup .NET Core SDK
-        uses: actions/setup-dotnet@v3
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: ${{ inputs.dotnet_version }}
+          dotnet-version: 11.0.x
 
-      - name: Push to Nuget Packages
-        run: dotnet nuget push "${{ env.NuGetDirectory }}/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
+      # Trusted Publishing: trades the OIDC token for a short-lived (~1h) API key. No stored secret needed.
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ inputs.nuget_user }}
+
+      # Pushes any .snupkg alongside. --skip-duplicate makes a merge without a version bump a no-op instead of a failure.
+      - name: Push to NuGet
+        run: >-
+          dotnet nuget push "${{ env.NuGetDirectory }}/*.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate

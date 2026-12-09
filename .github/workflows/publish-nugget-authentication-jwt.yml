@@ -7,13 +7,19 @@ on:
       - "src/Api.Security.Authentication.Jwt/**"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
+  test:
+    uses: ./.github/workflows/pr-checker.yml
+
   publish-nuget:
-    permissions:
-      packages: write
+    needs: [test]
     uses: ./.github/workflows/publish-nuget.yml
+    permissions:
+      contents: read
+      id-token: write # the called workflow can only get permissions the caller grants
     with:
-      project_working_dir: "src/Api.Security.Authentication.Jwt"
-      dotnet_version: '11.0.x'
-    secrets:
-      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+      project_path: "src/Api.Security.Authentication.Jwt/Api.Security.Authentication.Jwt.csproj"
+      nuget_user: "AjiboduEmmanuel"

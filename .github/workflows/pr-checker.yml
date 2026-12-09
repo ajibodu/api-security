@@ -1,42 +1,44 @@
 name: PR Checker
 
-env:
-  SRC_WORKING_DIR: "src"
-  TEST_WORKING_DIR: "test"
-  
 on:
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
-    
+  workflow_call: # the publish workflows run this first
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  SOLUTION: src/Api.Security.sln
+
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-        
-      - name: Setup .NET Core SDK
-        uses: actions/setup-dotnet@v3
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
             10.0.x
             11.0.x
-      
-      - name: Restore dependencies
-        working-directory: ${{ env.SRC_WORKING_DIR }}
-        run: dotnet restore
-        
+
+      - name: Restore
+        run: dotnet restore ${{ env.SOLUTION }}
+
       - name: Build
-        working-directory: ${{ env.SRC_WORKING_DIR }}
-        run: dotnet build --no-restore
-        
+        run: dotnet build ${{ env.SOLUTION }} -c Release --no-restore
+
+      - name: Test Core Authentication
+        run: dotnet test test/Api.Security.Authentication.Core.Test -c Release --no-build
+
       - name: Test Jwt Authentication
-        working-directory: ${{ env.TEST_WORKING_DIR }}
-        run: dotnet test Api.Security.Authentication.Jwt.Test/Api.Security.Authentication.Jwt.Test.csproj
-        
+        run: dotnet test test/Api.Security.Authentication.Jwt.Test -c Release --no-build
+
       - name: Test Scheme Authentication
-        working-directory: ${{ env.TEST_WORKING_DIR }}
-        run: dotnet test Api.Security.Authentication.Scheme.Test/Api.Security.Authentication.Scheme.Test.csproj
-        
+        run: dotnet test test/Api.Security.Authentication.Scheme.Test -c Release --no-build
