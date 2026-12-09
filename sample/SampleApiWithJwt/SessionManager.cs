@@ -1,4 +1,4 @@
-using Api.Security.Authentication.Core;
+using Api.Security.Authentication.Core.SessionManger;
 
 namespace SampleApiWithJwt;
 

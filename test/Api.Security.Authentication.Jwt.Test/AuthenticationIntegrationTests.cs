@@ -16,7 +16,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Xunit;
-using Api.Security.Authentication.Core; // For ISessionManager, SystemClaim
+using Api.Security.Authentication.Core; // For SystemClaim
+using Api.Security.Authentication.Core.SessionManger;
 using Moq; // For mocking
 
 namespace Api.Security.Authentication.Jwt.Test;
@@ -212,7 +213,7 @@ public class AuthenticationIntegrationTests
             .ConfigureServices(services =>
             {
                 var builder = new AuthenticationBuilder(services);
-                builder.WithJwtBearer(jwtConfig, rewriteConfig);
+                builder.WithJwtBearer(jwtConfig, null, rewriteConfig);
                 services.AddControllers();
             })
             .Configure(app =>
@@ -238,5 +239,84 @@ public class AuthenticationIntegrationTests
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Authenticated", content as string);
+    }
+
+    private static TestServer CreateServerWithMemorySession(JwtConfiguration jwtConfig)
+    {
+        var hostBuilder = new WebHostBuilder()
+            .ConfigureServices(services =>
+            {
+                services.AddHttpContextAccessor();
+                new AuthenticationBuilder(services).WithJwtBearer(jwtConfig, session => session.UseMemory());
+                services.AddRouting();
+            })
+            .Configure(app =>
+            {
+                app.UseRouting();
+                app.UseAuthentication();
+                app.UseEndpoints(endpoints =>
+                {
+                    endpoints.MapGet("/login", async context =>
+                    {
+                        var currentUser = context.RequestServices.GetRequiredService<ICurrentUser>();
+                        var token = await currentUser.GenerateJwt(new List<Models.CustomClaim>
+                        {
+                            new(SystemClaim.Identifier, "user1", IsUniqueId: true)
+                        });
+                        await context.Response.WriteAsync(token.Jwt);
+                    });
+                    endpoints.MapGet("/secure", context =>
+                    {
+                        if (context.User.Identity?.IsAuthenticated == true)
+                            return context.Response.WriteAsync("Authenticated");
+                        context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+                        return Task.CompletedTask;
+                    });
+                });
+            });
+        return new TestServer(hostBuilder);
+    }
+
+    private static JwtConfiguration SessionJwtConfig() => new()
+    {
+        SecretKey = "YourSuperSecretKeyShouldBeAtLeast32CharactersLong",
+        Issuer = "issuer",
+        Audience = "audience",
+        ExpirationInMinutes = 60,
+        Session = new UserSessionConfiguration { ActivityWindowMinutes = 30 }
+    };
+
+    [Fact]
+    public async Task MemorySession_IssuesAndAcceptsToken()
+    {
+        // Arrange
+        using var server = CreateServerWithMemorySession(SessionJwtConfig());
+        using var client = server.CreateClient();
+        var token = await client.GetStringAsync("/login");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, token);
+
+        // Act
+        var response = await client.GetAsync("/secure");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Authenticated", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task MemorySession_RejectsValidTokenWithNoActiveSession()
+    {
+        // Arrange
+        var jwtConfig = SessionJwtConfig();
+        using var server = CreateServerWithMemorySession(jwtConfig);
+        using var client = server.CreateClient();
+        var token = GenerateJwtToken(jwtConfig, "user1");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(JwtBearerDefaults.AuthenticationScheme, token);
+
+        // Act
+        var response = await client.GetAsync("/secure");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }

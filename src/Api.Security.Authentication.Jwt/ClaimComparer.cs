@@ -1,6 +1,10 @@
 namespace Api.Security.Authentication.Jwt;
 
-sealed class ClaimComparer : IEqualityComparer<System.Security.Claims.Claim>
+/// <summary>
+/// Compares two <see cref="System.Security.Claims.Claim"/> instances by <c>Type</c> and <c>Value</c>.
+/// Used when comparing the non-standard claims of two JWT tokens during session validation.
+/// </summary>
+internal sealed class ClaimComparer : IEqualityComparer<System.Security.Claims.Claim>
 {
     public static readonly ClaimComparer Instance = new();
 

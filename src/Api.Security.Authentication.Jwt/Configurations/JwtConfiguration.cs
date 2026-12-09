@@ -1,62 +1,55 @@
 using Microsoft.AspNetCore.Http;
-using System.Diagnostics.CodeAnalysis;
 
 namespace Api.Security.Authentication.Jwt.Configurations;
 
 /// <summary>
-/// Represents the configuration settings required for JWT authentication.
+/// JWT authentication configuration settings.
 /// </summary>
 public class JwtConfiguration
 {
-    /// <summary>
-    /// The secret key used to sign JWT tokens.
-    /// </summary>
+    /// <summary>Secret key used to sign JWT tokens (minimum 32 characters / 256 bits).</summary>
     public required string SecretKey { get; set; }
-    /// <summary>
-    /// The issuer of the JWT tokens.
-    /// </summary>
+
+    /// <summary>The issuer claim value (typically your application or service name).</summary>
     public required string Issuer { get; set; }
-    /// <summary>
-    /// The audience for the JWT tokens.
-    /// </summary>
+
+    /// <summary>The audience claim value (typically your API identifier).</summary>
     public required string Audience { get; set; }
-    /// <summary>
-    /// The expiration time (in minutes) for JWT tokens.
-    /// </summary>
+
+    /// <summary>Token expiration time in minutes.</summary>
     public int ExpirationInMinutes { get; set; }
+
     /// <summary>
-    /// Optional path types for the JWT configuration.
+    /// Optional list of path prefixes for which the JWT rewrite middleware should apply
+    /// (e.g., SignalR / WebSocket endpoints that send the token via query string or cookie).
     /// </summary>
     public IEnumerable<PathString>? Type { get; set; }
-    /// <summary>
-    /// Optional user session configuration.
-    /// </summary>
+
+    /// <summary>Optional session configuration. When set, server-side session validation is enabled.</summary>
     public UserSessionConfiguration? Session { get; set; }
 
     /// <summary>
-    /// Validates the configuration and throws if invalid.
+    /// Validates the configuration and throws if any required setting is missing or invalid.
     /// </summary>
-    /// <exception cref="ArgumentNullException">Thrown if any required property is missing or invalid.</exception>
     public void EnsureIsValid()
     {
         if (string.IsNullOrWhiteSpace(SecretKey))
-            throw new ArgumentNullException(SecretKey);
+            throw new ArgumentNullException(nameof(SecretKey));
         if (string.IsNullOrWhiteSpace(Issuer))
-            throw new ArgumentNullException(Issuer);
+            throw new ArgumentNullException(nameof(Issuer));
         if (string.IsNullOrWhiteSpace(Audience))
-            throw new ArgumentNullException(Audience);
+            throw new ArgumentNullException(nameof(Audience));
         if (ExpirationInMinutes <= 0)
-            throw new ArgumentException("ExpirationInMinutes must be greater than zero.");
+            throw new ArgumentException("ExpirationInMinutes must be greater than zero.", nameof(ExpirationInMinutes));
     }
 }
 
-/// <summary>
-/// Represents the user session configuration for JWT authentication.
-/// </summary>
+/// <summary>Server-side user session options for sliding-window expiration.</summary>
 public class UserSessionConfiguration
 {
     /// <summary>
-    /// The activity window (in minutes) for user sessions.
+    /// Sliding expiration window in minutes.
+    /// Each validated request resets the expiry by this amount.
     /// </summary>
     public int ActivityWindowMinutes { get; set; }
 }

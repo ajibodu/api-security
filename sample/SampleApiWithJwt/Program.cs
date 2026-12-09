@@ -4,7 +4,7 @@ using Api.Security.Authentication.Jwt;
 using Api.Security.Authentication.Jwt.Configurations;
 using Api.Security.Authentication.Jwt.DependencyInjection;
 using Api.Security.Authentication.Jwt.Models;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Newtonsoft.Json;
 using SampleApiWithJwt;
 
@@ -26,19 +26,9 @@ builder.Services.AddSwaggerGen(c =>
         BearerFormat = "JWT"
     });
     
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
     {
-        {
-            new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            []
-        }
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
     
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "SampleApiWithJwt", Version = "v1" });

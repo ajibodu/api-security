@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Api.Security.Authentication.Core;
+using Api.Security.Authentication.Core.SessionManger;
 using Api.Security.Authentication.Jwt;
 using Api.Security.Authentication.Jwt.Configurations;
 using Api.Security.Authentication.Jwt.Models;
