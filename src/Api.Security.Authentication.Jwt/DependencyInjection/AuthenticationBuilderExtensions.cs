@@ -1,7 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using Api.Security.Authentication.Core;
-using Api.Security.Authentication.Core.DependencyInjection;
 using Api.Security.Authentication.Core.SessionManger;
 using Api.Security.Authentication.Jwt.Configurations;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -93,13 +92,9 @@ public static class AuthenticationBuilderExtensions
 
             session(new SessionBuilder(builder.Services));
         }
-        else if (jwtConfiguration.Session != null &&
-                 builder.Services.All(s => s.ServiceType != typeof(ISessionManager)))
-        {
-            // No explicit configureSession delegate — fall back to scanning for a
-            // custom ISessionManager the caller registered themselves.
-            builder.Services.FindAndRegisterServices<ISessionManager>();
-        }
+        // Without a session delegate, the caller must register an ISessionManager themselves
+        // (e.g. services.AddScoped<ISessionManager, MySessionManager>()). It is resolved per request
+        // in HandleTokenValidated, so registration order relative to this call does not matter.
 
         builder.Services.AddAuthentication().AddJwtBearer(options =>
         {

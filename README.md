@@ -135,9 +135,23 @@ Enabling session management is as simple as adding the `Session` configuration i
 
 With this configuration, user sessions will be automatically revoked if there is no activity within the specified `ActivityWindowMinutes` (30 minutes in this example).
 
-##### Implementing ISessionManager
+##### Choosing a session manager
 
-When session management is enabled, you must provide an implementation of `ISessionManager` to handle session storage and retrieval:
+When session management is enabled, an `ISessionManager` handles session storage and retrieval. Pick one with the `session` argument of `WithJwtBearer`:
+
+```csharp
+builder.Services.AddApiAuthentication()
+    .WithJwtBearer(jwtConfig, session => session.UseMemory());        // built-in, IMemoryCache (single instance)
+    // session => session.UseDistributed()                            // built-in, uses the registered IDistributedCache
+    // session => session.Use<DatabaseSessionManager>()               // your own implementation (Scoped by default)
+```
+
+Only one manager may be configured. Alternatively, omit the `session` argument and register your own
+`ISessionManager` directly (e.g. `services.AddScoped<ISessionManager, DatabaseSessionManager>()`).
+Implementations are **not** discovered automatically: if `Session` is configured and no `ISessionManager`
+is registered, token validation fails at runtime.
+
+##### Implementing ISessionManager
 
 ```csharp
 public class DatabaseSessionManager : ISessionManager
@@ -154,11 +168,11 @@ public class DatabaseSessionManager : ISessionManager
         await _repository.SaveSessionAsync(identifier, token, DateTime.UtcNow.AddMinutes(activityWindowMinute));
     }
 
-    public async Task<bool> TryGetValue(string identifier, out string? token)
+    public Task<bool> TryGetValue(string identifier, out string token)
     {
-        var session = await _repository.GetSessionAsync(identifier);
-        token = session?.Token;
-        return token != null;
+        var session = _repository.GetSession(identifier);
+        token = session?.Token ?? string.Empty;
+        return Task.FromResult(session != null);
     }
 
     public async Task UpdateActivityAsync(string identifier, int activityWindowMinute)

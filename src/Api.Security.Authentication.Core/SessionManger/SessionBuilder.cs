@@ -42,6 +42,25 @@ public sealed class SessionBuilder(IServiceCollection services)
         return this;
     }
 
+    /// <summary>
+    /// Registers a custom <see cref="ISessionManager"/> implementation, e.g. one backed by Redis or a database.
+    /// </summary>
+    /// <typeparam name="TSessionManager">The <see cref="ISessionManager"/> implementation to register.</typeparam>
+    /// <param name="lifetime">The service lifetime (default: <see cref="ServiceLifetime.Scoped"/>).</param>
+    /// <remarks>
+    /// The caller is responsible for registering any dependencies <typeparamref name="TSessionManager"/> needs.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when an <see cref="ISessionManager"/> is already registered.
+    /// </exception>
+    public SessionBuilder Use<TSessionManager>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TSessionManager : class, ISessionManager
+    {
+        GuardAgainstDuplicate();
+        services.Add(new ServiceDescriptor(typeof(ISessionManager), typeof(TSessionManager), lifetime));
+        return this;
+    }
+
     private void GuardAgainstDuplicate()
     {
         // Protects against calling more than one Use* method in the same configureSession lambda,

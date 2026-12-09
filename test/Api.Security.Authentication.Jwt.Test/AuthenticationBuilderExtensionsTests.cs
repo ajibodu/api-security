@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
+using System.Threading.Tasks;
 using Api.Security.Authentication.Core;
 using Api.Security.Authentication.Core.SessionManger;
 using Api.Security.Authentication.Jwt;
@@ -93,6 +94,77 @@ public class AuthenticationBuilderExtensionsTests
         
         // Assert
         Assert.NotNull(builder.Services); // Could be improved with a real ISessionManager test/mock
+    }
+
+    private JwtConfiguration SessionConfig() => new()
+    {
+        SecretKey = "testkey1234567890",
+        Issuer = "issuer",
+        Audience = "audience",
+        ExpirationInMinutes = 60,
+        Session = new UserSessionConfiguration { ActivityWindowMinutes = 10 }
+    };
+
+    private sealed class CustomSessionManager : ISessionManager
+    {
+        public Task SetAsync(string identifier, string token, int activityWindowMinute) => Task.CompletedTask;
+        public Task<bool> TryGetValue(string identifier, out string token) { token = string.Empty; return Task.FromResult(false); }
+        public Task UpdateActivityAsync(string identifier, int activityWindowMinute) => Task.CompletedTask;
+        public Task RemoveAsync(string identifier) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public void RegistersCustomSessionManager_WhenUseIsCalled()
+    {
+        var builder = GetBuilder();
+
+        builder.WithJwtBearer(SessionConfig(), session => session.Use<CustomSessionManager>());
+
+        var descriptor = Assert.Single(builder.Services, s => s.ServiceType == typeof(ISessionManager));
+        Assert.Equal(typeof(CustomSessionManager), descriptor.ImplementationType);
+        Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
+    }
+
+    [Fact]
+    public void RegistersCustomSessionManager_WithRequestedLifetime()
+    {
+        var builder = GetBuilder();
+
+        builder.WithJwtBearer(SessionConfig(), session => session.Use<CustomSessionManager>(ServiceLifetime.Singleton));
+
+        var descriptor = Assert.Single(builder.Services, s => s.ServiceType == typeof(ISessionManager));
+        Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
+    }
+
+    [Fact]
+    public void Throws_WhenUseIsCombinedWithAnotherSessionManager()
+    {
+        var builder = GetBuilder();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            builder.WithJwtBearer(SessionConfig(), session => session.UseMemory().Use<CustomSessionManager>()));
+    }
+
+    [Fact]
+    public void DoesNotRegisterAnySessionManager_WhenNoSessionDelegateIsProvided()
+    {
+        var builder = GetBuilder();
+
+        builder.WithJwtBearer(SessionConfig());
+
+        Assert.DoesNotContain(builder.Services, s => s.ServiceType == typeof(ISessionManager));
+    }
+
+    [Fact]
+    public void KeepsCallerRegisteredSessionManager_WhenNoSessionDelegateIsProvided()
+    {
+        var builder = GetBuilder();
+        builder.Services.AddScoped<ISessionManager, CustomSessionManager>();
+
+        builder.WithJwtBearer(SessionConfig());
+
+        var descriptor = Assert.Single(builder.Services, s => s.ServiceType == typeof(ISessionManager));
+        Assert.Equal(typeof(CustomSessionManager), descriptor.ImplementationType);
     }
 
     [Fact]
