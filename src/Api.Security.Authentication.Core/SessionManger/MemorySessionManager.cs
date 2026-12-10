@@ -23,11 +23,10 @@ internal sealed class MemorySessionManager(IMemoryCache cache, IHostEnvironment 
         return Task.CompletedTask;
     }
 
-    public Task<bool> TryGetValue(string identifier, out string token)
+    public Task<(bool, string?)> TryGetValueAsync(string identifier)
     {
         var found = cache.TryGetValue(Key(identifier), out string? cached);
-        token = cached ?? string.Empty;
-        return Task.FromResult(found);
+        return Task.FromResult((found, cached));
     }
 
     public Task UpdateActivityAsync(string identifier, int activityWindowMinute)

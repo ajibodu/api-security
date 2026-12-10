@@ -15,7 +15,7 @@ public interface ISessionManager
     /// The <c>out</c> token parameter is an async workaround; consider returning
     /// <c>Task&lt;(bool, string?)&gt;</c> in a future refactor for fully async idiomatic usage.
     /// </remarks>
-    Task<bool> TryGetValue(string identifier, out string token);
+    Task<(bool, string?)> TryGetValueAsync(string identifier);
 
     /// <summary>Resets the activity window for the given identifier (sliding expiration).</summary>
     Task UpdateActivityAsync(string identifier, int activityWindowMinute);

@@ -140,7 +140,8 @@ public static class AuthenticationBuilderExtensions
                 return;
             }
 
-            if (!await sessionManager.TryGetValue(userId, out var activeToken))
+            var (found, activeToken) = await sessionManager.TryGetValueAsync(userId);
+            if (!found)
             {
                 context.Fail("Token is no longer valid.");
                 return;

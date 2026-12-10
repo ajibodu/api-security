@@ -17,29 +17,32 @@ internal sealed class DistributedSessionManager(IDistributedCache cache, IHostEn
 {
     private string KeyPrefix => $"{env.ApplicationName}:session";
 
-    public Task SetAsync(string identifier, string token, int activityWindowMinute) =>
-        cache.SetAsync(
+    public async Task SetAsync(string identifier, string token, int activityWindowMinute)
+    {
+        await cache.SetStringAsync(
             Key(identifier),
-            Encoding.UTF8.GetBytes(token),
+            token,
             new DistributedCacheEntryOptions
             {
                 SlidingExpiration = TimeSpan.FromMinutes(activityWindowMinute)
             });
-
-    public Task<bool> TryGetValue(string identifier, out string token)
-    {
-        var bytes = cache.Get(Key(identifier));
-        token = bytes is not null ? Encoding.UTF8.GetString(bytes) : string.Empty;
-        return Task.FromResult(bytes is not null);
     }
 
-    public Task UpdateActivityAsync(string identifier, int activityWindowMinute) =>
+    public async Task<(bool, string?)> TryGetValueAsync(string identifier)
+    {
+        var token = await cache.GetStringAsync(Key(identifier));
+        return (token is not null, token);
+    }
+
+    public async Task UpdateActivityAsync(string identifier, int activityWindowMinute)
+    {
         // RefreshAsync resets the sliding expiration window without re-serialising the value.
         // Works correctly with Microsoft.Extensions.Caching.StackExchangeRedis and SQL Server.
-        cache.RefreshAsync(Key(identifier));
-
-    public Task RemoveAsync(string identifier) =>
-        cache.RemoveAsync(Key(identifier));
+        await cache.RefreshAsync(Key(identifier));
+    }
+    
+    public async Task RemoveAsync(string identifier) =>
+        await cache.RemoveAsync(Key(identifier));
 
     private string Key(string identifier) => $"{KeyPrefix}:{identifier}";
 }
