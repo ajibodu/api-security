@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
+using System.Threading;
 using System.Threading.Tasks;
 using Api.Security.Authentication.Core;
 using Api.Security.Authentication.Core.SessionManger;
@@ -107,10 +108,10 @@ public class AuthenticationBuilderExtensionsTests
 
     private sealed class CustomSessionManager : ISessionManager
     {
-        public Task SetAsync(string identifier, string token, int activityWindowMinute) => Task.CompletedTask;
-        public Task<bool> TryGetValue(string identifier, out string token) { token = string.Empty; return Task.FromResult(false); }
-        public Task UpdateActivityAsync(string identifier, int activityWindowMinute) => Task.CompletedTask;
-        public Task RemoveAsync(string identifier) => Task.CompletedTask;
+        public Task SetAsync(string identifier, string token, int activityWindowMinute, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<(bool, string?)> TryGetValueAsync(string identifier, CancellationToken cancellationToken = default) => Task.FromResult<(bool, string?)>((false, null));
+        public Task UpdateActivityAsync(string identifier, int activityWindowMinute, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task RemoveAsync(string identifier, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     [Fact]

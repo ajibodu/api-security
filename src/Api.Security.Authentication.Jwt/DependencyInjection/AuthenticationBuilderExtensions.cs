@@ -129,6 +129,7 @@ public static class AuthenticationBuilderExtensions
         {
             if (jwtConfiguration.Session == null) return;
 
+            var cancellationToken = context.HttpContext.RequestAborted;
             var sessionManager = context.HttpContext.RequestServices.GetRequiredService<ISessionManager>();
             var userId = context.Principal?.FindFirst(SystemClaim.Identifier)?.Value;
             var token = context.HttpContext.Request.Headers.Authorization
@@ -140,8 +141,8 @@ public static class AuthenticationBuilderExtensions
                 return;
             }
 
-            var (found, activeToken) = await sessionManager.TryGetValueAsync(userId);
-            if (!found)
+            var (found, activeToken) = await sessionManager.TryGetValueAsync(userId, cancellationToken);
+            if (!found || activeToken is null)
             {
                 context.Fail("Token is no longer valid.");
                 return;
@@ -154,7 +155,7 @@ public static class AuthenticationBuilderExtensions
             }
 
             await sessionManager.UpdateActivityAsync(userId,
-                jwtConfiguration.Session.ActivityWindowMinutes);
+                jwtConfiguration.Session.ActivityWindowMinutes, cancellationToken);
         };
     }
 

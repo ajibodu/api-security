@@ -14,8 +14,9 @@ internal sealed class MemorySessionManager(IMemoryCache cache, IHostEnvironment 
 {
     private string KeyPrefix => $"{env.ApplicationName}:session";
 
-    public Task SetAsync(string identifier, string token, int activityWindowMinute)
+    public Task SetAsync(string identifier, string token, int activityWindowMinute, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         cache.Set(Key(identifier), token, new MemoryCacheEntryOptions
         {
             SlidingExpiration = TimeSpan.FromMinutes(activityWindowMinute)
@@ -23,14 +24,16 @@ internal sealed class MemorySessionManager(IMemoryCache cache, IHostEnvironment 
         return Task.CompletedTask;
     }
 
-    public Task<(bool, string?)> TryGetValueAsync(string identifier)
+    public Task<(bool, string?)> TryGetValueAsync(string identifier, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var found = cache.TryGetValue(Key(identifier), out string? cached);
         return Task.FromResult((found, cached));
     }
 
-    public Task UpdateActivityAsync(string identifier, int activityWindowMinute)
+    public Task UpdateActivityAsync(string identifier, int activityWindowMinute, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (cache.TryGetValue(Key(identifier), out string? token))
         {
             cache.Set(Key(identifier), token, new MemoryCacheEntryOptions
@@ -42,8 +45,9 @@ internal sealed class MemorySessionManager(IMemoryCache cache, IHostEnvironment 
         return Task.CompletedTask;
     }
 
-    public Task RemoveAsync(string identifier)
+    public Task RemoveAsync(string identifier, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         cache.Remove(Key(identifier));
         return Task.CompletedTask;
     }

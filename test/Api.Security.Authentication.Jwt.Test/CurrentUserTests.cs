@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
+using System.Threading;
 using System.Threading.Tasks;
 using Api.Security.Authentication.Core;
 using Api.Security.Authentication.Core.SessionManger;
@@ -135,7 +136,7 @@ public class CurrentUserTests
     {
         var claims = new List<Claim> { new Claim(SystemClaim.Identifier, "user1") };
         var sessionManager = new Mock<ISessionManager>();
-        sessionManager.Setup(m => m.RemoveAsync("user1")).Returns(Task.CompletedTask).Verifiable();
+        sessionManager.Setup(m => m.RemoveAsync("user1", It.IsAny<CancellationToken>())).Returns(Task.CompletedTask).Verifiable();
         var currentUser = new CurrentUser(GetHttpContextAccessor(claims), GetOptionsWithSession(), sessionManager.Object);
         await currentUser.RevokeJwtAsync();
         sessionManager.Verify();
@@ -146,7 +147,7 @@ public class CurrentUserTests
     {
         var claims = new List<Claim> { new Claim(SystemClaim.Identifier, identifier) };
         var sessionManager = new Mock<ISessionManager>();
-        sessionManager.Setup(m => m.RemoveAsync(identifier)).Returns(Task.CompletedTask).Verifiable();
+        sessionManager.Setup(m => m.RemoveAsync(identifier, It.IsAny<CancellationToken>())).Returns(Task.CompletedTask).Verifiable();
         var currentUser = new CurrentUser(GetHttpContextAccessor(claims), GetOptionsWithSession(), sessionManager.Object);
         await currentUser.RevokeJwtAsync(identifier);
         sessionManager.Verify();

@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Api.Security.Authentication.Jwt.Configurations;
 using Api.Security.Authentication.Jwt.DependencyInjection;
@@ -148,8 +149,8 @@ public class AuthenticationIntegrationTests
         using var server = CreateServer(jwtConfig, services =>
         {
             var sessionManagerMock = new Mock<ISessionManager>();
-            sessionManagerMock.Setup(m => m.TryGetValue(userId, out token)).ReturnsAsync(true);
-            sessionManagerMock.Setup(m => m.UpdateActivityAsync(userId, 10)).Returns(Task.CompletedTask);
+            sessionManagerMock.Setup(m => m.TryGetValueAsync(userId, It.IsAny<CancellationToken>())).ReturnsAsync((true, token));
+            sessionManagerMock.Setup(m => m.UpdateActivityAsync(userId, 10, It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
             services.AddSingleton(sessionManagerMock.Object);
         });
         using var client = server.CreateClient();

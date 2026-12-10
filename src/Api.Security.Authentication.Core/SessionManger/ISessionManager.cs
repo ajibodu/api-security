@@ -6,20 +6,17 @@ namespace Api.Security.Authentication.Core.SessionManger;
 public interface ISessionManager
 {
     /// <summary>Stores a session token for the given identifier with a sliding activity window.</summary>
-    Task SetAsync(string identifier, string token, int activityWindowMinute);
+    Task SetAsync(string identifier, string token, int activityWindowMinute, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Attempts to retrieve the session token for the given identifier.
     /// </summary>
-    /// <remarks>
-    /// The <c>out</c> token parameter is an async workaround; consider returning
-    /// <c>Task&lt;(bool, string?)&gt;</c> in a future refactor for fully async idiomatic usage.
-    /// </remarks>
-    Task<(bool, string?)> TryGetValueAsync(string identifier);
+    /// <returns>Whether a session was found, and its token (<c>null</c> when not found).</returns>
+    Task<(bool, string?)> TryGetValueAsync(string identifier, CancellationToken cancellationToken = default);
 
     /// <summary>Resets the activity window for the given identifier (sliding expiration).</summary>
-    Task UpdateActivityAsync(string identifier, int activityWindowMinute);
+    Task UpdateActivityAsync(string identifier, int activityWindowMinute, CancellationToken cancellationToken = default);
 
     /// <summary>Removes the session for the given identifier (logout / force-logout).</summary>
-    Task RemoveAsync(string identifier);
+    Task RemoveAsync(string identifier, CancellationToken cancellationToken = default);
 }

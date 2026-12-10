@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Hosting;
 
@@ -17,32 +16,29 @@ internal sealed class DistributedSessionManager(IDistributedCache cache, IHostEn
 {
     private string KeyPrefix => $"{env.ApplicationName}:session";
 
-    public async Task SetAsync(string identifier, string token, int activityWindowMinute)
-    {
-        await cache.SetStringAsync(
+    public Task SetAsync(string identifier, string token, int activityWindowMinute, CancellationToken cancellationToken = default) =>
+        cache.SetStringAsync(
             Key(identifier),
             token,
             new DistributedCacheEntryOptions
             {
                 SlidingExpiration = TimeSpan.FromMinutes(activityWindowMinute)
-            });
-    }
+            },
+            cancellationToken);
 
-    public async Task<(bool, string?)> TryGetValueAsync(string identifier)
+    public async Task<(bool, string?)> TryGetValueAsync(string identifier, CancellationToken cancellationToken = default)
     {
-        var token = await cache.GetStringAsync(Key(identifier));
+        var token = await cache.GetStringAsync(Key(identifier), cancellationToken);
         return (token is not null, token);
     }
 
-    public async Task UpdateActivityAsync(string identifier, int activityWindowMinute)
-    {
+    public Task UpdateActivityAsync(string identifier, int activityWindowMinute, CancellationToken cancellationToken = default) =>
         // RefreshAsync resets the sliding expiration window without re-serialising the value.
         // Works correctly with Microsoft.Extensions.Caching.StackExchangeRedis and SQL Server.
-        await cache.RefreshAsync(Key(identifier));
-    }
-    
-    public async Task RemoveAsync(string identifier) =>
-        await cache.RemoveAsync(Key(identifier));
+        cache.RefreshAsync(Key(identifier), cancellationToken);
+
+    public Task RemoveAsync(string identifier, CancellationToken cancellationToken = default) =>
+        cache.RemoveAsync(Key(identifier), cancellationToken);
 
     private string Key(string identifier) => $"{KeyPrefix}:{identifier}";
 }

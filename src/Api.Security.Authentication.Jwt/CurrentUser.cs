@@ -29,7 +29,7 @@ public class CurrentUser : ClaimResolver, ICurrentUser
 
     public DateTimeOffset ExpirationDateTime => GetRequiredClaimValue(JwtRegisteredClaimNames.Exp, value => DateTimeOffset.FromUnixTimeSeconds(long.Parse(value)));
 
-    public async Task<TokenResponse> GenerateJwt(IList<CustomClaim> jwtClaims)
+    public async Task<TokenResponse> GenerateJwt(IList<CustomClaim> jwtClaims, CancellationToken cancellationToken = default)
     {
         if (jwtClaims == null || !jwtClaims.Any())
             throw new ArgumentException("At least one claim is required", nameof(jwtClaims));
@@ -78,7 +78,7 @@ public class CurrentUser : ClaimResolver, ICurrentUser
         var jwtToken = new JwtSecurityTokenHandler().WriteToken(token);
 
         if (_jwtConfiguration.Session != null)
-            await _sessionManager.SetAsync(uniqueClaim.Value, jwtToken, _jwtConfiguration.Session.ActivityWindowMinutes);
+            await _sessionManager.SetAsync(uniqueClaim.Value, jwtToken, _jwtConfiguration.Session.ActivityWindowMinutes, cancellationToken);
         
         return new TokenResponse(jwtToken, _jwtConfiguration.ExpirationInMinutes);
     }
@@ -133,20 +133,20 @@ public class CurrentUser : ClaimResolver, ICurrentUser
         catch { return []; }
     }
 
-    public async Task RevokeJwtAsync()
+    public async Task RevokeJwtAsync(CancellationToken cancellationToken = default)
     {
         if(_sessionManager == null)
             throw new InvalidOperationException($"Missing implementation of {nameof(ISessionManager)}");
         
-        await _sessionManager.RemoveAsync(GetRequiredClaimValue(SystemClaim.Identifier));
+        await _sessionManager.RemoveAsync(GetRequiredClaimValue(SystemClaim.Identifier), cancellationToken);
     }
     
-    public async Task RevokeJwtAsync(string identifier)
+    public async Task RevokeJwtAsync(string identifier, CancellationToken cancellationToken = default)
     {
         if(_sessionManager == null)
             throw new InvalidOperationException($"Missing implementation of {nameof(ISessionManager)}");
         
-        await _sessionManager.RemoveAsync(identifier);
+        await _sessionManager.RemoveAsync(identifier, cancellationToken);
     }
     
     private readonly HashSet<string> _defaultClaimTypesToExclude =

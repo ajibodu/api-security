@@ -163,26 +163,25 @@ public class DatabaseSessionManager : ISessionManager
         _repository = repository;
     }
 
-    public async Task SetAsync(string identifier, string token, int activityWindowMinute)
+    public async Task SetAsync(string identifier, string token, int activityWindowMinute, CancellationToken cancellationToken = default)
     {
-        await _repository.SaveSessionAsync(identifier, token, DateTime.UtcNow.AddMinutes(activityWindowMinute));
+        await _repository.SaveSessionAsync(identifier, token, DateTime.UtcNow.AddMinutes(activityWindowMinute), cancellationToken);
     }
 
-    public Task<bool> TryGetValue(string identifier, out string token)
+    public async Task<(bool, string?)> TryGetValueAsync(string identifier, CancellationToken cancellationToken = default)
     {
-        var session = _repository.GetSession(identifier);
-        token = session?.Token ?? string.Empty;
-        return Task.FromResult(session != null);
+        var session = await _repository.GetSessionAsync(identifier, cancellationToken);
+        return (session != null, session?.Token);
     }
 
-    public async Task UpdateActivityAsync(string identifier, int activityWindowMinute)
+    public async Task UpdateActivityAsync(string identifier, int activityWindowMinute, CancellationToken cancellationToken = default)
     {
-        await _repository.UpdateLastActivityAsync(identifier, DateTime.UtcNow.AddMinutes(activityWindowMinute));
+        await _repository.UpdateLastActivityAsync(identifier, DateTime.UtcNow.AddMinutes(activityWindowMinute), cancellationToken);
     }
 
-    public async Task RemoveAsync(string identifier)
+    public async Task RemoveAsync(string identifier, CancellationToken cancellationToken = default)
     {
-        await _repository.RemoveSessionAsync(identifier);
+        await _repository.RemoveSessionAsync(identifier, cancellationToken);
     }
 }
 ```
